@@ -899,3 +899,20 @@
   surface_intersection_decimate_spacing(1) = 0.0
   surface_sort_intersection_points(1) = .true.
 /
+
+&dopamine_sampling_walls
+  ! Wall shear stress on boundary patches, with time statistics and an optional log-law proxy.
+  n_walls = 0
+  wall_name(1) = 'floor'
+  wall_patches(1) = 'bottom_wall'
+  wall_write_frequency(1) = 100
+  wall_write_instantaneous(1) = .true.
+  wall_stats_frequency(1) = 1
+  wall_stats_start_time(1) = 0.0
+  wall_proxy(1) = .false.
+  wall_proxy_height(1) = 0.05
+  wall_proxy_law(1) = 'log'
+  wall_proxy_kappa(1) = 0.41
+  wall_proxy_B(1) = 5.2
+  wall_proxy_z0(1) = 0.0
+/

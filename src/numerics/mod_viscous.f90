@@ -11,6 +11,7 @@ module mod_viscous
 
   public :: viscous_rhs_vector
   public :: viscous_rhs_scalar
+  public :: ortho_weight
 
   ! Persistent scratch buffers, same rationale as mod_gradient.f90: mesh topology is static
   ! for a run, so grow these once instead of allocate/deallocate every RK substage.

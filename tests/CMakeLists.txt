@@ -127,3 +127,24 @@ add_test(NAME unit_cell_projection
          COMMAND sh -c "python3 ${CMAKE_CURRENT_SOURCE_DIR}/regression/mk_box_mesh.py 6 0.03 cp_box.msh && $<TARGET_FILE:test_cell_projection> cp_box.msh"
          WORKING_DIRECTORY "${CMAKE_BINARY_DIR}")
 set_tests_properties(unit_cell_projection PROPERTIES LABELS unit TIMEOUT 120)
+
+# Wall shear sampling on a skewed box: flux parity with viscous_rhs_vector, linear exactness, wall laws, weights.
+add_executable(test_wall_sampling unit/test_wall_sampling.f90)
+target_link_options(test_wall_sampling PRIVATE -Wl,--no-as-needed)
+target_link_libraries(test_wall_sampling PRIVATE dopamine_lib MPI::MPI_Fortran MPI::MPI_C dl)
+add_test(NAME unit_wall_sampling
+         COMMAND sh -c "python3 ${CMAKE_CURRENT_SOURCE_DIR}/regression/mk_box_mesh.py 6 0.03 ws_box.msh && $<TARGET_FILE:test_wall_sampling> ws_box.msh"
+         WORKING_DIRECTORY "${CMAKE_BINARY_DIR}")
+set_tests_properties(unit_wall_sampling PROPERTIES LABELS unit TIMEOUT 120)
+
+# Wall shear sampling: stress matches the stats CSV and the wall model, and a restart continues the statistics exactly.
+foreach(_np 1 2)
+  add_test(NAME regression_wallsample_np${_np}
+           COMMAND "${_regression_dir}/check_wall_sampling.sh" ${_np} "${_regression_work}")
+  set(_env "DOPAMINE_BIN=$<TARGET_FILE:dopamine>" "MPIRUN=${MPIEXEC_EXECUTABLE}")
+  if(DOPAMINE_GMSH)
+    list(APPEND _env "GMSH=${DOPAMINE_GMSH}")
+  endif()
+  set_tests_properties(regression_wallsample_np${_np} PROPERTIES
+    ENVIRONMENT "${_env}" LABELS regression PROCESSORS ${_np} TIMEOUT 900 SKIP_RETURN_CODE 77)
+endforeach()

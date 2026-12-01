@@ -419,6 +419,26 @@ Time-resolved sampling of fields along analytic or file-defined geometry. Up to 
 | `surface_intersection_decimate_spacing(i)` | `intersection_decimate_spacing` | Thinning spacing of intersection curves. |
 | `surface_sort_intersection_points(i)` | `sort_intersection_points` | Order intersection points along the curve. |
 
+### &dopamine_sampling_walls
+
+Wall shear stress on every face of the listed boundary patches, written to `<prefix>_sample_wall_<name>.nc`. An object is active when `wall_write_frequency` or `wall_stats_frequency` is positive.
+
+| Parameter | Default | Meaning / how to use |
+|--------------------------|----------|------------------------------------------|
+| `n_walls` | `0` | Number of wall objects. |
+| `wall_name(i)` | `wall_<i>` | Label used in the file name. |
+| `wall_patches(i)` | `''` | Comma-separated mesh patch names (any non-periodic type; unknown names stop the run). |
+| `wall_write_frequency(i)` | `0` | Steps between writes: an instantaneous record plus refreshed means. `0` writes the means only at the end. |
+| `wall_write_instantaneous(i)` | `.true.` | `.false.` keeps only the time statistics (saves disk). |
+| `wall_stats_frequency(i)` | `0` | Steps between accumulations of the time statistics; `0` disables them. |
+| `wall_stats_start_time(i)` | `0.0` | Statistics ignore samples before this time (s). |
+| `wall_proxy(i)` | `.false.` | Also store the log-law proxy `tau_proxy` from the velocity at `wall_proxy_height`. |
+| `wall_proxy_height(i)` | `0.0` | Wall distance h (m) of the proxy velocity sample; required `> 0` with `wall_proxy`. |
+| `wall_proxy_law(i)` | `'log'` | `'log'` (kappa, B), `'rough'` (kappa, z0, needs `0 < z0 < h`) or `'reichardt'` (kappa, B). |
+| `wall_proxy_kappa(i)` | `0.41` | von Karman constant of the proxy law. |
+| `wall_proxy_B(i)` | `5.2` | Smooth-wall log-law intercept. |
+| `wall_proxy_z0(i)` | `0.0` | Roughness length (m) for `'rough'`. |
+
 ---
 
 ## Recipes

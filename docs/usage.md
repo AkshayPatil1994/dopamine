@@ -258,6 +258,7 @@ The solver reads these namelists:
 - `&dopamine_sampling_lines` (optional)
 - `&dopamine_sampling_curves` (optional)
 - `&dopamine_sampling_surfaces` (optional)
+- `&dopamine_sampling_walls` (optional)
 - `&dopamine_inflow`, `&dopamine_inflow_gen`, `&dopamine_inflow_record` (optional, see the inflow-database sections)
 
 Every parameter, with its default, units and allowed values, is listed in the
@@ -299,6 +300,15 @@ If advanced sampling is enabled, additional files are emitted:
 - `case_sample_line_*.nc`
 - `case_sample_curve_*.nc`
 - `case_sample_surface_*.nc`
+- `case_sample_wall_*.nc` (wall shear stress, `&dopamine_sampling_walls`)
+
+A wall sample file holds one entry per face of the listed patches, ordered the same for any rank
+count: `coords`, `normal`, `area`, `patch`, the instantaneous `tau_w` (and `tau_proxy`) per record,
+and the time-weighted `*_mean`, `*_sqmean` (rms = sqrt(sqmean - mean^2)) and `*_mag_mean` with
+`avg_weight`, `avg_t_start`, `avg_t_end`. The statistics are saved next to every checkpoint
+(`<prefix>/sampling_wall_<name>_<step>.nc`), so a restart continues them exactly; records after the
+restart time are dropped. Accumulation needs the fields on the host, so on GPU builds prefer
+`wall_stats_frequency` of 5-10 steps over every step.
 
 Load `case.xmf` in ParaView for mesh and cell fields. For decomposed MPI
 output, apply these filters in order:

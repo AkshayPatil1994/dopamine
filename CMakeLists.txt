@@ -587,6 +587,7 @@ set(DOPAMINE_FORTRAN_SOURCES
   src/abl/mod_inflow_record.f90
   src/init/mod_initconditions.f90
   src/stats/mod_sampling.f90
+  src/stats/mod_wall_sampling.f90
   src/stats/mod_stats.f90
   src/io/mod_input_parser.f90
   src/io/mod_runtime_env.f90

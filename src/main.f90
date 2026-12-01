@@ -23,6 +23,7 @@ program dopamine_main
   use mod_checkpoint_io
   use mod_stats
   use mod_sampling
+  use mod_wall_sampling
   use mod_initconditions
   use mod_device, only: device_bind, device_mpi_gpu_aware
   use mpi_f08
@@ -40,6 +41,7 @@ program dopamine_main
   type(OutputWriter)   :: writer
   type(StatsCollector) :: stats
   type(SamplingCollector) :: sampler
+  type(WallSamplingCollector) :: wall_sampler
   type(InflowRecorder) :: inflow_rec
   type(BCConfig), allocatable :: bc_configs(:)
   type(BCConfig), allocatable :: bc_configs_global(:)
@@ -363,6 +365,8 @@ program dopamine_main
                      config%n_curves, config%curves, &
                      config%n_surfaces, config%surfaces, &
                      restart_time=merge(solver%time, -1.0_rp, config%restart_enabled))
+  call wall_sampling_init(wall_sampler, trim(config%output_prefix), mesh_local, rank, config%n_walls, config%walls, &
+                          trim(config%restart_dir), restart_step, merge(solver%time, -1.0_rp, config%restart_enabled))
 
   ! Time loop
   call warn_log_set_step_start(restart_step + 1_ip)
@@ -443,8 +447,8 @@ program dopamine_main
       end if
     end if
 
-    if (do_write .or. do_stats .or. do_checkpoint .or. sampling_is_due(sampler, step)) &
-      call solver%sync_host()
+    if (do_write .or. do_stats .or. do_checkpoint .or. sampling_is_due(sampler, step) &
+        .or. wall_sampling_is_due(wall_sampler, step)) call solver%sync_host()
     if (do_write) then
       call output_writer_write(writer, solver, solver%time, step)
     end if
@@ -455,12 +459,14 @@ program dopamine_main
     end if
 
     call sampling_maybe_sample(sampler, solver, solver%time, step)
+    call wall_sampling_sample(wall_sampler, solver, solver%time, step)
 
     call warn_log_flush(step, solver%time)
 
     ! Checkpoint
     if (do_checkpoint) then
       call write_checkpoint(solver, mesh_local, trim(config%output_prefix), step, rank)
+      call wall_sampling_checkpoint(wall_sampler, trim(config%output_prefix), step)
       if (rank == 0) write(*, '(A,I0)') ' Checkpoint written at step ', step
     end if
 
@@ -480,6 +486,7 @@ program dopamine_main
     call stats_finalize(stats, rank)
   end if
   call sampling_finalize(sampler)
+  call wall_sampling_finalize(wall_sampler)
   call solver%destroy()
   call mesh_local%destroy()
   deallocate(bc_configs)

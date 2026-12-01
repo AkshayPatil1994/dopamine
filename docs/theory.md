@@ -453,6 +453,21 @@ effective $$(u_\parallel, y_w)$$ pair presented to the log-law inversion,
 especially on unstructured anisotropic cells. A single well-defined sample
 point is more physically interpretable and reproducible.
 
+### Wall shear stress sampling
+
+`&dopamine_sampling_walls` reports $$\tau_w$$ as the kinematic tangential stress the fluid exerts on the
+wall, so it points along the near-wall flow. On wall-model faces it is the applied model stress
+(`-tau_w_bnd`). On every other face it is the tangential part of the discrete viscous boundary flux,
+$$(\nu + \nu_{sgs})$$ times the same Jasak split as `viscous_rhs_vector`, so its patch integral closes the
+discrete momentum balance (checked against `viscous_rhs_vector` in `test_wall_sampling`). The optional
+proxy reconstructs $$\mathbf{U}$$ at distance $$h$$ along the inward normal from the cell whose centroid
+wall distance is nearest $$h$$ (linear, with the solver gradient), takes its wall-parallel part
+$$u_t$$ and inverts $$u_t/u_\tau = \kappa^{-1}\ln(h u_\tau/\nu) + B$$, $$\kappa^{-1}\ln(h/z_0)$$ or the
+Reichardt profile for $$u_\tau$$, giving $$\tau_{proxy} = u_\tau^2\,\hat{u}_t$$. Means are weighted by
+the time since the previous accumulation, so they stay correct under `adapt_dt`. The fields are those
+at the end of the step while the wall-model stress comes from the last RK stage, so at $$h = y_1$$ the
+Reichardt proxy matches the wall model to a fraction of a percent rather than exactly.
+
 ### Convective outlet and backflow traction
 
 A Dirichlet-pressure outlet with an extrapolated velocity has no mechanism that bounds the kinetic energy entering when an eddy reverses the flow at the boundary. With $$\mathbf{u}_b$$ the face velocity, $$p_b$$ the face pressure and $$\mathbf{n}$$ the outward normal, the kinetic energy balance of the domain contains the boundary term

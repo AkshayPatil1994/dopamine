@@ -47,4 +47,20 @@ module mod_sampling_types
     logical              :: sort_intersection_points = .true.
   end type SurfaceSampleDef
 
+  type, public :: WallSampleDef
+    logical              :: enabled = .false.
+    character(len=64)    :: name = ''
+    character(len=256)   :: patches = ''  ! comma-separated mesh patch names
+    integer(ip)          :: write_frequency = 0_ip
+    logical              :: write_instantaneous = .true.
+    integer(ip)          :: stats_frequency = 0_ip
+    real(rp)             :: stats_start_time = 0.0_rp
+    logical              :: proxy = .false.
+    real(rp)             :: proxy_height = 0.0_rp
+    character(len=16)    :: proxy_law = 'log'  ! 'log' | 'rough' | 'reichardt'
+    real(rp)             :: proxy_kappa = 0.41_rp
+    real(rp)             :: proxy_B = 5.2_rp
+    real(rp)             :: proxy_z0 = 0.0_rp
+  end type WallSampleDef
+
 end module mod_sampling_types

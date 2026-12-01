@@ -53,6 +53,8 @@ module mod_input_parser
     type(LineSampleDef)    :: lines(MAX_SAMPLE_OBJECTS)
     type(CurveSampleDef)   :: curves(MAX_SAMPLE_OBJECTS)
     type(SurfaceSampleDef) :: surfaces(MAX_SAMPLE_OBJECTS)
+    integer(ip)            :: n_walls = 0
+    type(WallSampleDef)    :: walls(MAX_SAMPLE_OBJECTS)
     integer(ip)            :: n_scalars = 0
     integer(ip)            :: n_scalar_sources = 0
     character(64)          :: scalar_names(MAX_PASSIVE_SCALARS) = ''
@@ -134,6 +136,8 @@ contains
     call read_sampling_curves(iunit, config)
     rewind(iunit)
     call read_sampling_surfaces(iunit, config)
+    rewind(iunit)
+    call read_sampling_walls(iunit, config)
     rewind(iunit)
     call read_output(iunit, config)
     rewind(iunit)
@@ -1161,6 +1165,62 @@ contains
       if (len_trim(config%surfaces(p)%name) == 0) write(config%surfaces(p)%name, '(A,I0)') 'surface_', p
     end do
   end subroutine read_sampling_surfaces
+
+  subroutine read_sampling_walls(iunit, config)
+    integer(ip),       intent(in)    :: iunit
+    type(InputConfig), intent(inout) :: config
+
+    integer(ip) :: n_walls, p, ios
+    integer(ip) :: wall_write_frequency(MAX_SAMPLE_OBJECTS), wall_stats_frequency(MAX_SAMPLE_OBJECTS)
+    character(64) :: wall_name(MAX_SAMPLE_OBJECTS)
+    character(256) :: wall_patches(MAX_SAMPLE_OBJECTS)
+    character(16) :: wall_proxy_law(MAX_SAMPLE_OBJECTS)
+    logical :: wall_write_instantaneous(MAX_SAMPLE_OBJECTS), wall_proxy(MAX_SAMPLE_OBJECTS)
+    real(rp) :: wall_stats_start_time(MAX_SAMPLE_OBJECTS), wall_proxy_height(MAX_SAMPLE_OBJECTS)
+    real(rp) :: wall_proxy_kappa(MAX_SAMPLE_OBJECTS), wall_proxy_B(MAX_SAMPLE_OBJECTS), wall_proxy_z0(MAX_SAMPLE_OBJECTS)
+
+    namelist /dopamine_sampling_walls/ n_walls, wall_name, wall_patches, wall_write_frequency, &
+      wall_write_instantaneous, wall_stats_frequency, wall_stats_start_time, wall_proxy, wall_proxy_height, &
+      wall_proxy_law, wall_proxy_kappa, wall_proxy_B, wall_proxy_z0
+
+    n_walls = 0
+    wall_name = ''
+    wall_patches = ''
+    wall_write_frequency = 0
+    wall_write_instantaneous = .true.
+    wall_stats_frequency = 0
+    wall_stats_start_time = 0.0_rp
+    wall_proxy = .false.
+    wall_proxy_height = 0.0_rp
+    wall_proxy_law = 'log'
+    wall_proxy_kappa = 0.41_rp
+    wall_proxy_B = 5.2_rp
+    wall_proxy_z0 = 0.0_rp
+
+    read(iunit, nml=dopamine_sampling_walls, iostat=ios)
+    if (ios /= 0 .and. ios /= -1) then
+      write(*,'(A,I0)') 'ERROR: cannot parse &dopamine_sampling_walls, ios=', ios
+      error stop 'input namelist parse error (check variable names and syntax)'
+    end if
+
+    config%n_walls = min(max(0_ip, n_walls), MAX_SAMPLE_OBJECTS)
+    do p = 1, config%n_walls
+      config%walls(p)%enabled = .true.
+      config%walls(p)%name = trim(wall_name(p))
+      config%walls(p)%patches = trim(wall_patches(p))
+      config%walls(p)%write_frequency = max(0_ip, wall_write_frequency(p))
+      config%walls(p)%write_instantaneous = wall_write_instantaneous(p)
+      config%walls(p)%stats_frequency = max(0_ip, wall_stats_frequency(p))
+      config%walls(p)%stats_start_time = wall_stats_start_time(p)
+      config%walls(p)%proxy = wall_proxy(p)
+      config%walls(p)%proxy_height = wall_proxy_height(p)
+      config%walls(p)%proxy_law = lower_case(adjustl(wall_proxy_law(p)))
+      config%walls(p)%proxy_kappa = wall_proxy_kappa(p)
+      config%walls(p)%proxy_B = wall_proxy_B(p)
+      config%walls(p)%proxy_z0 = wall_proxy_z0(p)
+      if (len_trim(config%walls(p)%name) == 0) write(config%walls(p)%name, '(A,I0)') 'wall_', p
+    end do
+  end subroutine read_sampling_walls
 
   subroutine read_PetScParams(iunit, config)
     integer(ip),       intent(in)    :: iunit
